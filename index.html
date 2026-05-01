@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>BAEYEE CORE SYSTEM | THE ULTIMATE PLATFORM</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Prompt:wght@100;200;300;400;500;600;700&display=swap');
+        
+        :root {
+            --accent: #3b82f6;
+            --dark-bg: #030305;
+            --glass-bg: rgba(15, 15, 20, 0.7);
+            --border: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: var(--dark-bg);
+            color: #ffffff;
+            margin: 0;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(59, 130, 246, 0.05) 0%, transparent 40%),
+                linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+            background-size: 100% 100%, 40px 40px, 40px 40px;
+        }
+
+        .font-tech { font-family: 'Space Grotesk', sans-serif; }
+        
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .page-container { padding-bottom: 120px; }
+        .nav-active { color: var(--accent); text-shadow: 0 0 10px var(--accent); }
+
+        .promo-pulse { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        #canvas-container {
+            width: 100%; height: 350px;
+            background: radial-gradient(circle, rgba(59, 130, 246, 0.1) 0%, #030305 100%);
+            border-radius: 20px; border: 1px solid var(--border);
+            position: relative; overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .modal-blur {
+            position: fixed; inset: 0; z-index: 1000;
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(15px);
+            display: flex; align-items: center; justify-content: center;
+        }
+
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.4s ease, transform 0.4s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; transform: translateY(10px); }
+        
+        select {
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1em;
+        }
+
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 10px; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <!-- AUTH MODAL -->
+        <transition name="fade">
+            <div v-if="showAuth" class="modal-blur" @click.self="showAuth = false">
+                <div class="glass-card w-11/12 max-w-md p-8 rounded-[30px] border-blue-500/30">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-2xl font-tech font-bold italic">AUTH_LOGIN</h2>
+                        <button @click="showAuth = false" class="text-gray-500 hover:text-white"><i class="fas fa-times"></i></button>
+                    </div>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-[10px] text-gray-500 font-tech uppercase">Username ('admin' เข้าหลังบ้าน)</label>
+                            <input v-model="loginUser" type="text" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-blue-500 text-white mt-1">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-gray-500 font-tech uppercase">Password</label>
+                            <input type="password" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl outline-none focus:border-blue-500 text-white mt-1">
+                        </div>
+                        <button @click="processLogin" class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-bold font-tech tracking-widest mt-4 transition shadow-lg">LOGIN</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+
+        <!-- PROMO BANNER -->
+        <div v-if="promoSlots > 0 && !isAdmin" @click="applyPromo" class="sticky top-0 z-[500] bg-red-600 text-white text-[11px] py-3 px-4 flex justify-between items-center font-bold tracking-wider shadow-xl promo-pulse cursor-pointer">
+            <div class="flex items-center"><i class="fas fa-bolt mr-2 animate-bounce"></i> PROMO: 5 คนแรกฟรีค่าเขียนโค้ด! (กดรับสิทธิ์)</div>
+            <div class="bg-white text-red-600 px-3 py-1 rounded-full text-[9px] uppercase">เหลือ: {{promoSlots}}</div>
+        </div>
+
+        <!-- HEADER -->
+        <header class="p-6 flex justify-between items-center relative z-50">
+            <!-- เพิ่ม Logo ที่นี่ -->
+            <div @click="page = isAdmin ? 'admin' : 'home'" class="cursor-pointer flex items-center space-x-3 group">
+                <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-blue-800 flex items-center justify-center border border-white/20 shadow-[0_0_15px_rgba(59,130,246,0.5)] group-hover:scale-110 transition">
+                     <!-- ใส่ชื่อไฟล์รูปของคุณตรงนี้ -->
+                    <img src="551784392_726058783821578_2258863885549454969_n.jpg" class="w-full h-full object-cover rounded-full">
+                </div>
+                <div class="text-2xl font-tech font-bold italic tracking-tighter group-hover:text-blue-500 transition">BAEYEE<span class="text-blue-500">.</span>CORE</div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="hidden md:flex space-x-4 text-gray-400 text-sm">
+                    <a href="#" class="hover:text-blue-500 transition"><i class="fab fa-facebook"></i></a>
+                    <a href="#" class="hover:text-blue-500 transition"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="hover:text-blue-500 transition"><i class="fab fa-tiktok"></i></a>
+                </div>
+                <button v-if="!isAdmin" @click="showAuth = true" class="glass-card px-4 py-2 rounded-full text-[10px] font-tech font-bold tracking-widest hover:border-blue-500 transition">
+                    LOGIN <i class="fas fa-user-astronaut ml-1 text-blue-500"></i>
+                </button>
+                <button v-else @click="logout" class="bg-red-600/20 text-red-500 border border-red-500/30 px-4 py-2 rounded-full text-[10px] font-tech font-bold hover:bg-red-600 hover:text-white transition">
+                    LOGOUT ADMIN
+                </button>
+            </div>
+        </header>
+
+        <main class="max-w-4xl mx-auto px-4 page-container">
+            
+            <!-- ADMIN BACKEND DASHBOARD -->
+            <transition name="fade" mode="out-in">
+                <div v-if="page === 'admin' && isAdmin" class="space-y-6 py-6">
+                    <div class="mb-8">
+                        <h1 class="text-3xl font-tech font-bold uppercase text-blue-500">Admin_Dashboard</h1>
+                        <p class="text-gray-400 text-sm">ระบบจัดการข้อมูลผ่านสมาร์ทโฟน</p>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="glass-card p-6 rounded-2xl text-center">
+                            <i class="fas fa-users text-2xl text-blue-500 mb-2"></i>
+                            <div class="text-3xl font-bold">{{promoSlots}}</div>
+                            <div class="text-[10px] text-gray-500 uppercase font-tech">สิทธิ์โปรโมชันเหลือ</div>
+                            <div class="mt-3 flex gap-2 justify-center">
+                                <button @click="promoSlots++" class="bg-white/10 px-3 py-1 rounded text-xs">+</button>
+                                <button @click="promoSlots > 0 && promoSlots--" class="bg-white/10 px-3 py-1 rounded text-xs">-</button>
+                            </div>
+                        </div>
+                        <div class="glass-card p-6 rounded-2xl text-center">
+                            <i class="fas fa-calendar-check text-2xl text-green-500 mb-2"></i>
+                            <div class="text-3xl font-bold">{{ bookingList.length }}</div>
+                            <div class="text-[10px] text-gray-500 uppercase font-tech">รายการสมัคร/จองคิว</div>
+                        </div>
+                    </div>
+
+                    <!-- รายการคิวงานของแอดมิน -->
+                    <div class="glass-card p-6 rounded-2xl mt-6">
+                        <h3 class="font-bold mb-4 border-b border-white/10 pb-2">รายการจองล่าสุด</h3>
+                        <div class="space-y-3">
+                            <div v-if="bookingList.length === 0" class="text-gray-500 text-sm text-center py-4">ยังไม่มีคิวงานเข้ามา</div>
+                            <div v-for="(bk, idx) in bookingList" :key="idx" class="p-3 bg-white/5 rounded-xl text-sm hover:bg-white/10 border-l-4 border-blue-500">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <div class="font-bold text-blue-400">{{bk.type}} - {{bk.date}} พ.ค. ({{bk.timeSlot}})</div>
+                                        <div class="text-gray-300 mt-1"><i class="fas fa-user text-xs mr-1"></i> {{bk.name}}</div>
+                                        <div class="text-gray-400 text-xs mt-1"><i class="fas fa-phone text-xs mr-1"></i> {{bk.contact}}</div>
+                                    </div>
+                                    <div class="font-tech font-bold text-green-400">{{bk.totalPrice}} ฿</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- HOME VIEW -->
+            <transition name="fade" mode="out-in">
+                <div v-if="page === 'home'" class="py-8">
+                    <div class="mb-12 text-center md:text-left">
+                        <h1 class="text-5xl md:text-7xl font-tech font-bold uppercase italic leading-[1] tracking-tighter">
+                            Build Your<br><span class="text-blue-500">Future</span>
+                        </h1>
+                        <p class="text-gray-400 mt-6 max-w-lg leading-relaxed text-sm mx-auto md:mx-0">
+                            แพลตฟอร์มติวฟิสิกส์ รับทำโครงงาน Arduino และพัฒนา Web/App โดย แบยี พร้อมประเมินราคาด้วย AI และระบบจองคิวอัจฉริยะ
+                        </p>
+                    </div>
+
+                    <!-- Main Services -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                        <div v-for="m in menus" @click="page = m.id" class="glass-card p-8 rounded-3xl hover:border-blue-500 transition-all cursor-pointer group relative overflow-hidden">
+                            <i :class="m.icon" class="text-4xl text-blue-500 mb-4 group-hover:scale-110 transition duration-500"></i>
+                            <h3 class="text-xl font-bold uppercase">{{m.title}}</h3>
+                            <p class="text-gray-500 text-xs mt-2">{{m.desc}}</p>
+                            <div class="absolute -right-4 -bottom-4 text-white opacity-5 text-7xl"><i :class="m.icon"></i></div>
+                        </div>
+                    </div>
+
+                    <!-- PORTFOLIO / SHOWCASE (เพิ่งเพิ่มมา) -->
+                    <div class="mt-16 mb-8">
+                        <div class="flex justify-between items-end mb-6 border-b border-white/10 pb-3">
+                            <h2 class="text-xl md:text-2xl font-tech font-bold uppercase text-white"><i class="fas fa-star text-blue-500 mr-2 text-lg"></i><span class="text-blue-500">Featured</span>_Works</h2>
+                            <button class="text-[10px] md:text-xs text-gray-400 font-tech tracking-widest hover:text-blue-400 transition">VIEW ALL <i class="fas fa-arrow-right"></i></button>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div v-for="(work, idx) in portfolioWorks" :key="idx" class="glass-card rounded-2xl overflow-hidden group cursor-pointer hover:border-blue-500 transition">
+                                <!-- Image Placeholder -->
+                                <div class="h-28 bg-gray-800 relative overflow-hidden">
+                                    <div class="absolute inset-0 bg-gradient-to-br from-blue-900/40 to-black group-hover:scale-110 transition duration-500 flex items-center justify-center">
+                                        <i :class="work.icon" class="text-4xl text-white/30 group-hover:text-blue-400/80 transition duration-300"></i>
+                                    </div>
+                                    <div class="absolute bottom-2 right-2 bg-black/60 px-2 py-1 rounded text-[8px] font-tech text-white border border-white/10">{{work.year}}</div>
+                                </div>
+                                <div class="p-4">
+                                    <div class="text-[9px] text-blue-500 font-tech uppercase mb-1 tracking-widest">{{work.category}}</div>
+                                    <h4 class="text-sm font-bold leading-tight">{{work.title}}</h4>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- PHYSICS VIEW -->
+            <transition name="fade" mode="out-in">
+                <div v-if="page === 'physics'" class="py-6 space-y-6">
+                    <div class="flex items-center space-x-4">
+                        <button @click="page = 'home'; isBookingOpen = false" class="h-10 w-10 glass-card rounded-full flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+                        <h2 class="text-2xl font-tech font-bold italic uppercase">Physics_Academy</h2>
+                    </div>
+
+                    <div v-if="!isBookingOpen" class="grid gap-4">
+                        <div v-for="(course, index) in courses" :key="index" class="glass-card rounded-2xl overflow-hidden border-l-4 border-blue-600 transition-all">
+                            <div class="p-6 flex justify-between items-center cursor-pointer" @click="toggleCourse(index)">
+                                <div>
+                                    <div class="text-[10px] text-blue-500 font-tech uppercase mb-1">{{course.level}}</div>
+                                    <h3 class="text-lg font-bold">{{course.name}}</h3>
+                                </div>
+                                <div class="flex items-center space-x-4">
+                                    <span class="text-xl font-tech font-bold">{{course.price}}฿</span>
+                                    <i class="fas" :class="course.isOpen ? 'fa-chevron-up text-blue-500' : 'fa-chevron-down text-gray-500'"></i>
+                                </div>
+                            </div>
+                            
+                            <div v-if="course.isOpen" class="px-6 pb-6 pt-2 bg-white/5 border-t border-white/5">
+                                <p class="text-xs text-gray-400 mb-4">{{course.desc}}</p>
+                                <div v-if="course.subtopics" class="grid grid-cols-2 gap-2 mb-4">
+                                    <div v-for="sub in course.subtopics" class="bg-black/30 p-3 rounded-xl border border-white/5 flex justify-between items-center hover:border-blue-500 cursor-pointer transition">
+                                        <span class="text-sm"><i class="fas fa-atom text-blue-500 mr-2 text-xs"></i> {{sub}}</span>
+                                    </div>
+                                </div>
+                                <!-- ปุ่มสมัครเรียน ลิงก์ไปยังหน้าฟอร์มจอง -->
+                                <button @click="showBookingForm('คอร์ส: ' + course.name, course.price)" class="w-full bg-blue-600 py-4 rounded-xl text-sm font-bold font-tech tracking-widest uppercase hover:bg-blue-500 transition shadow-[0_0_15px_rgba(59,130,246,0.4)]">
+                                    สมัครเรียนคอร์สนี้ <i class="fas fa-user-graduate ml-2"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- ARDUINO VIEW -->
+            <transition name="fade" mode="out-in">
+                <div v-if="page === 'arduino'" class="py-6 space-y-6">
+                    <div class="flex items-center space-x-4">
+                        <button @click="page = 'home'; isBookingOpen = false" class="h-10 w-10 glass-card rounded-full flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+                        <h2 class="text-2xl font-tech font-bold italic uppercase">Robotics_Lab</h2>
+                    </div>
+
+                    <!-- 3D DISPLAY -->
+                    <div id="canvas-container" v-show="!arduinoResult && !isBookingOpen">
+                        <div class="absolute top-4 left-4 z-10 pointer-events-none">
+                            <span class="text-[9px] font-tech text-blue-500 tracking-widest uppercase bg-black/50 px-2 py-1 rounded">3D Engine Active</span>
+                            <div class="text-xs text-gray-300 mt-1">{{ currentModelLabel }}</div>
+                        </div>
+                    </div>
+
+                    <div v-if="!arduinoResult && !isBookingOpen" class="glass-card p-6 rounded-3xl space-y-4">
+                        <label class="text-[10px] text-gray-400 font-tech uppercase tracking-widest">บอกสิ่งที่ต้องการ (เช่น สร้างรถเดินตามเส้น, ระบบรดน้ำ)</label>
+                        <textarea v-model="arduinoInput" @input="update3DModel" class="w-full bg-black/30 p-4 rounded-xl outline-none border border-white/10 focus:border-blue-500 text-lg transition h-32"></textarea>
+                        
+                        <button @click="analyzeArduino" class="w-full bg-blue-600 py-4 rounded-xl font-tech font-bold tracking-widest uppercase hover:bg-blue-500 transition shadow-lg flex justify-center items-center">
+                            AI Analyze & Select Parts <i class="fas fa-microchip ml-2"></i>
+                        </button>
+                    </div>
+
+                    <!-- ARDUINO RESULT & DYNAMIC BOM -->
+                    <div v-if="arduinoResult && !isBookingOpen" class="glass-card p-6 rounded-3xl border-t-2 border-blue-500 space-y-6">
+                        <div>
+                            <h4 class="text-blue-500 font-tech text-[10px] uppercase mb-2">AI Analysis: หลักการทำงาน</h4>
+                            <p class="text-sm text-gray-300 leading-relaxed">{{arduinoAnalysisText}}</p>
+                        </div>
+
+                        <!-- ระบบเลือกอุปกรณ์ (Dynamic Select) -->
+                        <div>
+                            <h4 class="text-blue-500 font-tech text-[10px] uppercase mb-3">เลือกรุ่นอุปกรณ์ที่ต้องการ (Custom BOM)</h4>
+                            <div class="space-y-3">
+                                <div v-for="(item, idx) in customBOM" :key="idx" class="bg-black/40 p-4 rounded-xl border border-white/5 space-y-3">
+                                    <div class="flex justify-between items-center">
+                                        <div class="text-sm font-bold text-gray-300">{{item.categoryName}}</div>
+                                        <div class="flex bg-white/5 rounded-lg p-1">
+                                            <button @click="item.source = 'shop'" :class="item.source === 'shop' ? 'bg-blue-600 text-white' : 'text-gray-500'" class="px-3 py-1 text-[10px] rounded transition">ใช้ของร้าน</button>
+                                            <button @click="item.source = 'own'" :class="item.source === 'own' ? 'bg-green-600 text-white' : 'text-gray-500'" class="px-3 py-1 text-[10px] rounded transition">มีของเอง</button>
+                                        </div>
+                                    </div>
+                                    
+                                    <div v-if="item.source === 'shop'" class="relative">
+                                        <select v-model="item.selectedPartId" class="w-full bg-white/10 border border-white/10 text-sm text-white p-3 rounded-xl outline-none focus:border-blue-500">
+                                            <option v-for="opt in item.options" :value="opt.id" class="bg-gray-900">
+                                                {{opt.name}} - {{opt.price}}฿ (ตลาด {{opt.market}}฿)
+                                            </option>
+                                        </select>
+                                    </div>
+                                    <div v-else class="text-xs text-green-400 bg-green-900/20 p-2 rounded-lg border border-green-500/20">
+                                        <i class="fas fa-check-circle mr-1"></i> ลูกค้ามีอุปกรณ์ในหมวดหมู่นี้แล้ว (ไม่คิดราคา)
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- สรุปราคา -->
+                        <div class="border-t border-white/10 pt-4 flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div>
+                                <div class="text-[10px] text-gray-500 font-tech uppercase">ค่าแรงเขียนโค้ด/ประกอบ (Labor)</div>
+                                <div class="text-lg text-gray-300" :class="{'line-through text-red-500 text-sm': isFreeCoding}">1,500 ฿ <span v-if="isFreeCoding" class="text-green-500 no-underline text-xs ml-2 animate-pulse">ฟรี! (Promo Applied)</span></div>
+                                <div class="text-[10px] text-gray-500 font-tech uppercase mt-2">รวมยอดชำระทั้งหมด</div>
+                                <div class="text-3xl font-tech font-bold text-white">{{calculateArduinoTotal}} ฿</div>
+                            </div>
+                            <button @click="showBookingForm('โครงงาน Arduino', calculateArduinoTotal)" class="w-full md:w-auto bg-white text-black px-8 py-4 rounded-xl font-bold uppercase text-xs hover:bg-blue-500 hover:text-white transition">ไปหน้าจองคิวงาน</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- WEB DEV VIEW -->
+            <transition name="fade" mode="out-in">
+                <div v-if="page === 'dev'" class="py-6 space-y-6">
+                    <div class="flex items-center space-x-4">
+                        <button @click="page = 'home'; isBookingOpen = false" class="h-10 w-10 glass-card rounded-full flex items-center justify-center"><i class="fas fa-chevron-left"></i></button>
+                        <h2 class="text-2xl font-tech font-bold italic uppercase">Software_Lab</h2>
+                    </div>
+
+                    <div v-if="!devResult && !isBookingOpen" class="glass-card p-6 rounded-3xl space-y-4">
+                        <label class="text-[10px] text-gray-400 font-tech uppercase tracking-widest">อธิบายเว็บ/แอป ที่ต้องการสร้าง</label>
+                        <textarea v-model="devInput" class="w-full bg-black/30 p-4 rounded-xl outline-none border border-white/10 focus:border-blue-500 text-lg transition h-32" placeholder="เช่น เว็บเช็คชื่อ, ระบบสะสมแต้ม..."></textarea>
+                        
+                        <button @click="analyzeDev" class="w-full bg-blue-600 py-4 rounded-xl font-tech font-bold tracking-widest uppercase hover:bg-blue-500 transition">
+                            Analyze Features <i class="fas fa-code-branch ml-2"></i>
+                        </button>
+                    </div>
+
+                    <div v-if="devResult && !isBookingOpen" class="glass-card p-6 rounded-3xl border-t-2 border-blue-500 space-y-6">
+                        <h4 class="text-blue-500 font-tech text-[10px] uppercase">AI Feature Extraction</h4>
+                        <div class="space-y-3">
+                            <div v-for="feat in devFeatures" class="flex justify-between items-center p-4 bg-black/40 rounded-xl border border-white/5">
+                                <div>
+                                    <div class="text-sm font-bold">{{feat.name}}</div>
+                                    <div class="text-[9px] text-gray-500 mt-1">ตลาด: <del>{{feat.market}}฿</del></div>
+                                </div>
+                                <span class="text-blue-400 font-tech text-sm">{{feat.price}} ฿</span>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-white/10 pt-4 flex justify-between items-center">
+                            <div>
+                                <div class="text-[10px] text-gray-500 font-tech uppercase">ราคารวม (ถูกกว่าตลาด)</div>
+                                <div class="text-3xl font-tech font-bold">{{calculateDevTotal}} ฿</div>
+                            </div>
+                            <button @click="showBookingForm('พัฒนา Web/App', calculateDevTotal)" class="bg-white text-black px-6 py-3 rounded-xl font-bold uppercase text-xs">ไปหน้าจองคิวงาน</button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+            <!-- FULL BOOKING / ENROLLMENT SYSTEM (ใช้ร่วมกันทุกหน้า) -->
+            <transition name="fade">
+                <div v-if="isBookingOpen" class="glass-card p-6 rounded-3xl mt-4 border-2 border-blue-500/50">
+                    <div class="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
+                        <div>
+                            <h3 class="text-xl font-tech font-bold text-white">ระบบสมัคร/จองคิว</h3>
+                            <p class="text-xs text-blue-400 mt-1 font-bold">{{currentBookingType}}</p>
+                            <p class="text-xs text-gray-400 mt-1">ยอดชำระประเมิน: <span class="text-white font-tech">{{currentBookingPrice}} ฿</span></p>
+                        </div>
+                        <button @click="isBookingOpen = false" class="text-gray-500 hover:text-white"><i class="fas fa-times text-xl"></i></button>
+                    </div>
+
+                    <!-- Step 1: Calendar -->
+                    <div v-if="!formState.date">
+                        <h4 class="text-blue-500 font-tech text-[10px] uppercase mb-4 text-center">Step 1: เลือกวันที่เริ่มงาน / เริ่มเรียน (พฤษภาคม 2026)</h4>
+                        <div class="grid grid-cols-5 gap-2">
+                            <button v-for="d in 15" @click="formState.date = d+10" :class="{'bg-red-500/20 text-red-400 border-red-500/30 cursor-not-allowed': d%4===0, 'bg-white/10 hover:bg-blue-600': d%4!==0}" :disabled="d%4===0" class="p-3 border border-white/10 rounded-xl text-xs font-tech text-center transition">
+                                {{d+10}}<br><span class="text-[8px]">{{d%4===0 ? 'FULL' : 'ว่าง'}}</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Details Form -->
+                    <div v-else class="space-y-4 fade-in">
+                        <div class="flex justify-between items-center bg-blue-600/20 p-3 rounded-xl border border-blue-500/30">
+                            <span class="text-sm">วันที่เลือก: <strong class="text-white">{{formState.date}} พ.ค. 2026</strong></span>
+                            <button @click="formState.date = null" class="text-[10px] text-blue-400 underline">เปลี่ยนวัน</button>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="text-[10px] text-gray-400 font-tech uppercase">ชื่อลูกค้า / นักเรียน</label>
+                                <input v-model="formState.name" type="text" placeholder="ชื่อ-นามสกุล..." class="w-full bg-black/50 border border-white/10 p-3 rounded-xl outline-none focus:border-blue-500 text-sm mt-1">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-gray-400 font-tech uppercase">เบอร์โทรศัพท์ / Line ID</label>
+                                <input v-model="formState.contact" type="text" placeholder="08x-xxxxxxx หรือ ไอดีไลน์" class="w-full bg-black/50 border border-white/10 p-3 rounded-xl outline-none focus:border-blue-500 text-sm mt-1">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="text-[10px] text-gray-400 font-tech uppercase">รอบเวลาที่ต้องการเรียน / ติดต่องาน</label>
+                            <select v-model="formState.timeSlot" class="w-full bg-black/50 border border-white/10 p-3 rounded-xl outline-none focus:border-blue-500 text-sm mt-1 text-white">
+                                <option value="" disabled>เลือกรอบเวลา...</option>
+                                <option value="ช่วงเช้า (09:00 - 12:00)">ช่วงเช้า (09:00 - 12:00)</option>
+                                <option value="ช่วงบ่าย (13:00 - 16:00)">ช่วงบ่าย (13:00 - 16:00)</option>
+                                <option value="ช่วงค่ำ (19:00 - 21:00)">ช่วงค่ำ (19:00 - 21:00)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="pt-4">
+                            <button @click="submitBooking" class="w-full bg-blue-600 hover:bg-blue-500 py-4 rounded-xl font-bold font-tech tracking-widest text-sm transition shadow-[0_0_20px_rgba(59,130,246,0.4)]">
+                                ยืนยันการสมัคร / จองคิว <i class="fas fa-check-circle ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </transition>
+
+        </main>
+
+        <!-- BOTTOM DOCK NAVIGATION -->
+        <nav class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[95%] max-w-md glass-card h-[70px] rounded-full flex items-center justify-around px-4 z-[900]">
+            <button v-for="n in navs" @click="page = isAdmin ? 'admin' : n.id; isBookingOpen = false" :class="{'nav-active': page === n.id}" class="flex flex-col items-center justify-center w-16 transition-transform hover:scale-110">
+                <i :class="n.icon" class="text-xl mb-1"></i>
+                <span class="text-[9px] font-tech font-bold uppercase tracking-widest">{{n.name}}</span>
+            </button>
+        </nav>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, computed, watch, nextTick, reactive } = Vue
+
+        createApp({
+            setup() {
+                const page = ref('home')
+                const showAuth = ref(false)
+                const loginUser = ref('')
+                const isAdmin = ref(false)
+                
+                const promoSlots = ref(5)
+                const isFreeCoding = ref(false)
+
+                const menus = [
+                    { id: 'physics', title: 'ติวฟิสิกส์ แบยี', desc: 'ปรับพื้นฐาน, สอบเข้า, แข่งขัน', icon: 'fas fa-atom' },
+                    { id: 'arduino', title: 'รับทำโครงงาน Arduino', desc: 'ออกแบบวงจร, เลือกรุ่นอุปกรณ์ได้', icon: 'fas fa-microchip' },
+                    { id: 'dev', title: 'สร้าง Web & App', desc: 'ระบบหลังบ้าน, ฐานข้อมูล, UI/UX', icon: 'fas fa-laptop-code' }
+                ]
+
+                const navs = [
+                    { id: 'home', name: 'Home', icon: 'fas fa-home' },
+                    { id: 'physics', name: 'Physics', icon: 'fas fa-book' },
+                    { id: 'arduino', name: 'Robotics', icon: 'fas fa-robot' },
+                    { id: 'dev', name: 'Dev', icon: 'fas fa-code' }
+                ]
+
+                // --- PORTFOLIO DATA ---
+                const portfolioWorks = ref([
+                    { title: 'หุ่นยนต์สำรวจอัตโนมัติ', category: 'Robotics', year: '2025', icon: 'fas fa-robot' },
+                    { title: 'ระบบจัดการชมรมยิงธนู', category: 'Web App', year: '2025', icon: 'fas fa-bullseye' },
+                    { title: 'น้อง ม.4 ติดเตรียมอุดมฯ', category: 'Physics', year: '2024', icon: 'fas fa-award' },
+                    { title: 'Smart Home IoT', category: 'Arduino', year: '2026', icon: 'fas fa-home' }
+                ])
+
+                // --- PHYSICS DATA ---
+                const courses = ref([
+                    { name: 'ติวสอบเข้า ม.4', level: 'Entrance Exam', price: '1,500', desc: 'สรุปเนื้อหาม.ต้นทั้งหมด ตะลุยโจทย์ยาก', isOpen: false },
+                    { name: 'คอร์สปรับพื้นฐาน', level: 'Foundation', price: '990', desc: 'ปูพื้นฐานใหม่ทั้งหมด เหมาะสำหรับผู้เริ่มต้น', isOpen: false },
+                    { name: 'ฟิสิกส์ ม.ปลาย (คอร์สปกติ)', level: 'Standard M.4-M.6', price: '2,500', desc: 'เลือกเรียนรายบทได้ตามต้องการ', isOpen: false, 
+                      subtopics: ['กลศาสตร์ 1', 'กลศาสตร์ 2', 'งานและพลังงาน', 'โมเมนตัม', 'การหมุน', 'ไฟฟ้าและแม่เหล็ก'] }
+                ])
+
+                const toggleCourse = (idx) => courses.value[idx].isOpen = !courses.value[idx].isOpen
+
+                // --- ARDUINO SYSTEM ---
+                const arduinoInput = ref('')
+                const arduinoResult = ref(false)
+                const arduinoAnalysisText = ref('')
+                
+                const partsDatabase = {
+                    controller: [
+                        { id: 'c1', name: 'ESP32 (WiFi/Bluetooth Built-in)', price: 290, market: 350 },
+                        { id: 'c2', name: 'Arduino Uno R3 (บอร์ดมาตรฐาน)', price: 150, market: 200 },
+                        { id: 'c3', name: 'Micro:bit V2', price: 650, market: 700 }
+                    ],
+                    sensor: [
+                        { id: 's1', name: 'เซนเซอร์อัลตราโซนิก (HC-SR04)', price: 50, market: 80 },
+                        { id: 's2', name: 'เซนเซอร์เดินตามเส้น (TCRT5000)', price: 30, market: 50 },
+                        { id: 's3', name: 'เซนเซอร์วัดอุณหภูมิและความชื้น', price: 45, market: 70 }
+                    ],
+                    actuator: [
+                        { id: 'm1', name: 'Servo Motor หมุนองศา', price: 40, market: 60 },
+                        { id: 'm2', name: 'DC Motor + ล้อ + ขับ L298N', price: 120, market: 180 },
+                        { id: 'm3', name: 'Relay Module 4 Channel', price: 80, market: 120 }
+                    ]
+                }
+
+                const customBOM = ref([])
+
+                // 3D Setup
+                let scene, camera, renderer, current3DModel, animationId;
+                const currentModelLabel = ref('Waiting for Input...')
+
+                const initThreeJS = () => {
+                    const container = document.getElementById('canvas-container');
+                    if(!container) return;
+                    while (container.firstChild) container.removeChild(container.firstChild);
+
+                    scene = new THREE.Scene();
+                    camera = new THREE.PerspectiveCamera(75, container.clientWidth / container.clientHeight, 0.1, 1000);
+                    renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+                    renderer.setSize(container.clientWidth, container.clientHeight);
+                    container.appendChild(renderer.domElement);
+
+                    const light = new THREE.PointLight(0x3b82f6, 1.5, 100);
+                    light.position.set(5, 5, 5);
+                    scene.add(light);
+                    scene.add(new THREE.AmbientLight(0xffffff, 0.4));
+                    camera.position.z = 4;
+                    
+                    const geometry = new THREE.IcosahedronGeometry(1.2, 1);
+                    const material = new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe: true});
+                    current3DModel = new THREE.Mesh(geometry, material);
+                    scene.add(current3DModel);
+
+                    const animate = () => {
+                        animationId = requestAnimationFrame(animate);
+                        if(current3DModel) {
+                            current3DModel.rotation.y += 0.01;
+                            current3DModel.rotation.x += 0.005;
+                        }
+                        renderer.render(scene, camera);
+                    }
+                    animate();
+                }
+
+                const update3DModel = () => {
+                    if(!scene) return;
+                    const input = arduinoInput.value.toLowerCase();
+                    scene.remove(current3DModel);
+
+                    if(input.includes('รถ') || input.includes('เส้น')) {
+                        currentModelLabel.value = "Model: Line Tracking Vehicle";
+                        const group = new THREE.Group();
+                        const body = new THREE.Mesh(new THREE.BoxGeometry(2, 0.5, 1), new THREE.MeshPhongMaterial({color: 0x3b82f6}));
+                        for(let i=0; i<4; i++) {
+                            const w = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 16), new THREE.MeshPhongMaterial({color: 0x555555}));
+                            w.position.set(i<2 ? 0.7 : -0.7, -0.2, i%2==0 ? 0.5 : -0.5);
+                            w.rotation.x = Math.PI/2;
+                            group.add(w);
+                        }
+                        group.add(body);
+                        current3DModel = group;
+                    } else {
+                        currentModelLabel.value = "Model: Microcontroller Hub";
+                        current3DModel = new THREE.Mesh(new THREE.IcosahedronGeometry(1.2, 1), new THREE.MeshPhongMaterial({color: 0x3b82f6, wireframe: true}));
+                    }
+                    scene.add(current3DModel);
+                }
+
+                const analyzeArduino = () => {
+                    if(!arduinoInput.value) return alert('กรุณาพิมพ์โครงงานที่ต้องการก่อนครับ');
+                    
+                    arduinoAnalysisText.value = `จากความต้องการ "${arduinoInput.value}" แนะนำให้ใช้ไมโครคอนโทรลเลอร์สั่งงานเซนเซอร์และระบบขับเคลื่อน สามารถปรับสเปคได้ที่ตารางด้านล่างครับ`;
+                    
+                    customBOM.value = [
+                        { categoryName: '1. บอร์ดไมโครคอนโทรลเลอร์หลัก', options: partsDatabase.controller, selectedPartId: 'c1', source: 'shop' },
+                        { categoryName: '2. เซนเซอร์รับข้อมูล', options: partsDatabase.sensor, selectedPartId: 's1', source: 'shop' },
+                        { categoryName: '3. ระบบขับเคลื่อน/สั่งการ', options: partsDatabase.actuator, selectedPartId: 'm1', source: 'shop' }
+                    ];
+
+                    arduinoResult.value = true;
+                    if(animationId) cancelAnimationFrame(animationId);
+                }
+
+                const calculateArduinoTotal = computed(() => {
+                    let partsTotal = 0;
+                    customBOM.value.forEach(item => {
+                        if(item.source === 'shop') {
+                            const selectedOption = item.options.find(opt => opt.id === item.selectedPartId);
+                            if(selectedOption) partsTotal += selectedOption.price;
+                        }
+                    });
+                    let labor = isFreeCoding.value ? 0 : 1500;
+                    return partsTotal + labor;
+                })
+
+                // --- WEB DEV SYSTEM ---
+                const devInput = ref('')
+                const devResult = ref(false)
+                const devFeatures = ref([])
+
+                const analyzeDev = () => {
+                    if(!devInput.value) return;
+                    devFeatures.value = [
+                        { name: 'Frontend (UI/UX ธีมล้ำสมัย)', market: 3500, price: 3000 },
+                        { name: 'Database & Admin Panel', market: 4500, price: 3500 }
+                    ];
+                    devResult.value = true;
+                }
+
+                const calculateDevTotal = computed(() => devFeatures.value.reduce((sum, item) => sum + item.price, 0))
+
+                // --- UNIVERSAL BOOKING SYSTEM ---
+                const isBookingOpen = ref(false)
+                const currentBookingType = ref('')
+                const currentBookingPrice = ref(0)
+                
+                const formState = reactive({
+                    date: null,
+                    name: '',
+                    contact: '',
+                    timeSlot: ''
+                })
+
+                const bookingList = ref([])
+
+                const showBookingForm = (type, price) => {
+                    currentBookingType.value = type;
+                    currentBookingPrice.value = price;
+                    formState.date = null;
+                    formState.name = '';
+                    formState.contact = '';
+                    formState.timeSlot = '';
+                    isBookingOpen.value = true;
+                }
+
+                const submitBooking = () => {
+                    if(!formState.name || !formState.contact || !formState.timeSlot) {
+                        return alert('กรุณากรอกข้อมูลให้ครบถ้วนเพื่อความรวดเร็วในการติดต่อกลับครับ');
+                    }
+                    
+                    bookingList.value.push({
+                        type: currentBookingType.value,
+                        date: formState.date,
+                        name: formState.name,
+                        contact: formState.contact,
+                        timeSlot: formState.timeSlot,
+                        totalPrice: currentBookingPrice.value
+                    });
+
+                    alert(`บันทึกข้อมูลสำเร็จ!\nคุณ ${formState.name} ลงคิววันที่ ${formState.date} พ.ค.\nเราจะติดต่อไปทาง: ${formState.contact} ในช่วงเวลา ${formState.timeSlot} ครับ`);
+                    
+                    isBookingOpen.value = false;
+                    arduinoResult.value = false;
+                    devResult.value = false;
+                    arduinoInput.value = '';
+                    devInput.value = '';
+                    page.value = 'home';
+                }
+
+                const applyPromo = () => {
+                    if(promoSlots.value > 0) {
+                        isFreeCoding.value = true;
+                        promoSlots.value--;
+                        page.value = 'arduino';
+                        alert('ได้รับสิทธิ์ฟรีค่าแรง (โค้ด/ประกอบ = 0 บาท)! กดสร้างโครงงานได้เลยครับ');
+                    }
+                }
+
+                const processLogin = () => {
+                    if(loginUser.value.toLowerCase() === 'admin') {
+                        isAdmin.value = true;
+                        page.value = 'admin';
+                    }
+                    showAuth.value = false;
+                    loginUser.value = '';
+                }
+
+                const logout = () => {
+                    isAdmin.value = false;
+                    page.value = 'home';
+                }
+
+                watch(page, async (newVal) => {
+                    isBookingOpen.value = false;
+                    if(newVal === 'arduino' && !arduinoResult.value) {
+                        await nextTick();
+                        initThreeJS();
+                    } else {
+                        if(animationId) cancelAnimationFrame(animationId);
+                    }
+                })
+
+                return {
+                    page, menus, navs, showAuth, loginUser, isAdmin, processLogin, logout,
+                    promoSlots, isFreeCoding, applyPromo,
+                    portfolioWorks, courses, toggleCourse,
+                    arduinoInput, arduinoResult, arduinoAnalysisText, customBOM, partsDatabase, analyzeArduino, calculateArduinoTotal, update3DModel, currentModelLabel,
+                    devInput, devResult, devFeatures, analyzeDev, calculateDevTotal,
+                    isBookingOpen, currentBookingType, currentBookingPrice, formState, showBookingForm, submitBooking, bookingList
+                }
+            }
+        }).mount('#app')
+    </script>
+</body>
+</html>
